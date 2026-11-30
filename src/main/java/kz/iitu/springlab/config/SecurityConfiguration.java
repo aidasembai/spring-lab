@@ -19,11 +19,16 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/login", "/css/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/books/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/books/**").hasRole("ADMIN")   // create, edit, delete
+                        .requestMatchers("/books/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .formLogin(form -> form.permitAll())
-                .logout(logout -> logout.logoutSuccessUrl("/?logout"));
+                .logout(logout -> logout.logoutSuccessUrl("/?logout"))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp
+                                .policyDirectives("default-src 'self'")
+                        )
+                );
         return http.build();
     }
 
