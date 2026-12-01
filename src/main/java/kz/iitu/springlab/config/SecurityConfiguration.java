@@ -22,6 +22,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/tasks/**", "/error").permitAll()
                         // LAB13: catalogue search/rename (Task 1), loan receipts (Task 2), actuator health and caches
                         .requestMatchers("/api/catalogue/**", "/api/loans/**", "/actuator/health", "/actuator/caches").permitAll()
+                        // LAB13 Task 4: TEMPORARY permission for the load test - REMOVE BEFORE MERGE
+                        .requestMatchers(HttpMethod.GET, "/api/slow").permitAll()
                         .requestMatchers(HttpMethod.GET, "/books/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/books/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
