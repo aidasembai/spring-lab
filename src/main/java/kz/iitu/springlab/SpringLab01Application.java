@@ -4,10 +4,10 @@ import kz.iitu.springlab.config.AppProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.ComponentScan;
 
+// LAB12: removed redundant @ComponentScan - @SpringBootApplication already scans kz.iitu.springlab.
+// An explicit @ComponentScan disables the TypeExcludeFilter and breaks slice tests (@WebMvcTest, @DataJpaTest).
 @SpringBootApplication
-@ComponentScan(basePackages = "kz.iitu.springlab")
 @EnableConfigurationProperties(AppProperties.class)
 public class SpringLab01Application {
 
