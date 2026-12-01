@@ -1,31 +1,33 @@
 package kz.iitu.springlab.service;
 
-import kz.iitu.springlab.catalog.BookRepository;
 import kz.iitu.springlab.catalog.BookNotFoundException;
+import kz.iitu.springlab.catalog.BookRepository;
 import kz.iitu.springlab.catalog.DuplicateTitleException;
 import kz.iitu.springlab.catalog.Genre;
+import kz.iitu.springlab.catalogue.CatalogueService;
 import kz.iitu.springlab.entity.Book;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map;
 
 @Service
 public class BookService {
 
     private final BookRepository repository;
-    // Хранилище для реализации идемпотентности (ключ -> созданная книга)
+    // Storage for idempotency (key -> created book)
     private final Map<String, Book> idempotencyStore = new ConcurrentHashMap<>();
 
     public BookService(BookRepository repository) {
         this.repository = repository;
     }
 
-    // --- Метод с пагинацией и фильтрацией по жанру (принимает String) ---
+    // Pagination with an optional genre filter (genre as String)
     public Page<Book> find(String genre, Pageable pageable) {
         if (genre != null && !genre.isBlank()) {
             return repository.findByGenre(genre, pageable);
@@ -33,7 +35,7 @@ public class BookService {
         return repository.findAll(pageable);
     }
 
-    // Перегрузка на случай, если где-то передается Enum Genre
+    // Overload for callers that pass the Genre enum
     public Page<Book> find(Genre genre, Pageable pageable) {
         if (genre != null) {
             return repository.findByGenre(genre.name(), pageable);
@@ -41,7 +43,7 @@ public class BookService {
         return repository.findAll(pageable);
     }
 
-    // Старый метод findAll для обратной совместимости (если используется где-то еще)
+    // Old findAll kept for backward compatibility
     public List<Book> findAll(String author) {
         List<Book> all = repository.findAll();
         if (author == null || author.isBlank()) {
@@ -58,16 +60,17 @@ public class BookService {
         return repository.findById(id);
     }
 
-    // Перегруженный метод создания с поддержкой ключа идемпотентности
+    // LAB13: every write path evicts the catalogue search cache
+    @CacheEvict(cacheNames = CatalogueService.CACHE, allEntries = true)
     public Book create(Book book, String idempotencyKey) {
-        // Если передан ключ идемпотентности и он уже есть в хранилище, возвращаем ранее созданный результат
+        // Idempotency: return the previously created book for a repeated key
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             if (idempotencyStore.containsKey(idempotencyKey)) {
                 return idempotencyStore.get(idempotencyKey);
             }
         }
 
-        // Проверка на дубликат по названию и автору
+        // Duplicate check by title and author
         boolean duplicateExists = repository.findAll().stream()
                 .anyMatch(b -> b.getTitle() != null
                         && b.getAuthor() != null
@@ -83,7 +86,6 @@ public class BookService {
 
         Book savedBook = repository.save(book);
 
-        // Сохраняем результат в кеш идемпотентности
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             idempotencyStore.put(idempotencyKey, savedBook);
         }
@@ -91,16 +93,18 @@ public class BookService {
         return savedBook;
     }
 
-    // Обратная совместимость для вызовов без ключа
+    // LAB13: annotated too - create(book) calls create(book, null) on "this",
+    // and a self-invocation bypasses the cache proxy
+    @CacheEvict(cacheNames = CatalogueService.CACHE, allEntries = true)
     public Book create(Book book) {
         return create(book, null);
     }
 
+    @CacheEvict(cacheNames = CatalogueService.CACHE, allEntries = true)
     public Book update(long id, Book book) {
         Book existingBook = repository.findById(id)
                 .orElseThrow(() -> new BookNotFoundException("Book with id " + id + " not found"));
 
-        // Обновляем поля существующей сущности через сеттеры
         existingBook.setTitle(book.getTitle());
         existingBook.setAuthor(book.getAuthor());
         existingBook.setYear(book.getYear());
@@ -109,6 +113,7 @@ public class BookService {
         return repository.save(existingBook);
     }
 
+    @CacheEvict(cacheNames = CatalogueService.CACHE, allEntries = true)
     public void delete(long id) {
         if (repository.findById(id).isEmpty()) {
             throw new BookNotFoundException("Book with id " + id + " not found");

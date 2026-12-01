@@ -48,4 +48,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
     @EntityGraph(attributePaths = "author")
     Page<Book> findAll(Pageable pageable);
+
+    // --- LAB13: search by title with the author loaded in the same query (cached by CatalogueService) ---
+    @EntityGraph(attributePaths = "author")
+    List<Book> findByTitleContainingIgnoreCaseOrderByTitle(String fragment);
 }
