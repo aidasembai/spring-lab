@@ -117,6 +117,35 @@
                     <argLine>@{argLine} -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
                 </configuration>
             </plugin>
+            <!-- LAB12 Task 9: JaCoCo code coverage (0.8.14 = official Java 25 support) -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <configuration>
+                    <!-- LAB12: ASCII-only path for the coverage data file.
+                         The default path is inside the Windows user folder with a Cyrillic name,
+                         and the JaCoCo agent failed to start: "processing of -javaagent failed" -->
+                    <destFile>C:/Users/Public/jacoco-lab12/jacoco.exec</destFile>
+                    <dataFile>C:/Users/Public/jacoco-lab12/jacoco.exec</dataFile>
+                    <append>false</append>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

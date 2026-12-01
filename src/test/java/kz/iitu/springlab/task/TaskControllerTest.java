@@ -1,4 +1,4 @@
-// LAB12 Sembai Aida IT1-2406-IS | Task 5: @WebMvcTest + MockMvc
+// LAB12 Sembai Aida IT1-2406-IS | Task 5: @WebMvcTest + MockMvc (+ Task 9 added tests)
 package kz.iitu.springlab.task;
 
 import kz.iitu.springlab.config.SecurityConfiguration;
@@ -16,10 +16,13 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -110,5 +113,42 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.detail").value("title: title must not be blank"));
 
         verify(taskService, never()).create(anyString());
+    }
+
+    // ===== LAB12 Task 9: tests added for controller code that was not covered =====
+
+    @Test
+    @DisplayName("Task 9: PATCH /api/tasks/{id} updates the completion status and returns 200")
+    void updateCompletedStatus() throws Exception {
+        when(taskService.updateCompleted(1L, true))
+                .thenReturn(new Task(1L, "Write unit tests", true, createdAt));
+
+        mockMvc.perform(patch("/api/tasks/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"completed": true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.completed").value(true));
+    }
+
+    @Test
+    @DisplayName("Task 9: DELETE /api/tasks/{id} returns 204 No Content")
+    void deleteTask() throws Exception {
+        mockMvc.perform(delete("/api/tasks/1"))
+                .andExpect(status().isNoContent());
+
+        verify(taskService).delete(1L);
+    }
+
+    @Test
+    @DisplayName("Task 9: DELETE /api/tasks/{id} returns 404 when the task does not exist")
+    void deleteMissingTaskReturns404() throws Exception {
+        doThrow(new TaskNotFoundException(99L)).when(taskService).delete(99L);
+
+        mockMvc.perform(delete("/api/tasks/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Task with id 99 not found"));
     }
 }

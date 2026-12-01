@@ -1,4 +1,4 @@
-// LAB12 Sembai Aida IT1-2406-IS | Task 3-4: JUnit 5 + Mockito unit tests
+// LAB12 Sembai Aida IT1-2406-IS | Task 3-4: JUnit 5 + Mockito unit tests (+ Task 9 added tests)
 package kz.iitu.springlab.task;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -10,10 +10,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -102,5 +104,56 @@ class TaskServiceTest {
         assertThrows(TaskNotFoundException.class, () -> taskService.updateCompleted(99L, true));
 
         verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    // ===== LAB12 Task 9: tests added for branches that were not covered =====
+
+    @Test
+    @DisplayName("Task 9: create() with a blank title throws IllegalArgumentException and does not save")
+    void createRejectsBlankTitle() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> taskService.create("   "));
+
+        assertEquals("Task title must not be blank", ex.getMessage());
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    @DisplayName("Task 9: create() with a null title throws IllegalArgumentException")
+    void createRejectsNullTitle() {
+        assertThrows(IllegalArgumentException.class, () -> taskService.create(null));
+
+        verify(taskRepository, never()).save(any(Task.class));
+    }
+
+    @Test
+    @DisplayName("Task 9: delete() removes an existing task")
+    void deleteExistingTask() {
+        when(taskRepository.existsById(1L)).thenReturn(true);
+
+        taskService.delete(1L);
+
+        verify(taskRepository).deleteById(1L);
+    }
+
+    @Test
+    @DisplayName("Task 9: delete() throws TaskNotFoundException for a missing task and does not delete")
+    void deleteMissingTaskThrows() {
+        when(taskRepository.existsById(99L)).thenReturn(false);
+
+        assertThrows(TaskNotFoundException.class, () -> taskService.delete(99L));
+
+        verify(taskRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    @DisplayName("Task 9: findAll() returns all tasks from the repository")
+    void findAllReturnsAllTasks() {
+        when(taskRepository.findAll()).thenReturn(List.of(existingTask));
+
+        List<Task> result = taskService.findAll();
+
+        assertEquals(1, result.size());
+        assertEquals("Write unit tests", result.get(0).getTitle());
     }
 }
