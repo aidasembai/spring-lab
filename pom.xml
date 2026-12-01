@@ -5,7 +5,8 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.0</version>
+        <!-- LAB12: 3.4.0 -> 3.5.16 (Java 25 support) -->
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
     <groupId>kz.iitu</groupId>
@@ -15,28 +16,55 @@
     <description>Spring Lab project</description>
     <properties>
         <java.version>21</java.version>
+        <!-- LAB12: empty default, JaCoCo (Task 9) will add its agent here -->
+        <argLine></argLine>
     </properties>
     <dependencies>
+        <!-- LAB12 Sembai Aida IT1-2406-IS | Task 1 dependencies -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- end of Task 1 dependencies -->
+
+        <!-- LAB12 Task 8: @ServiceConnection support for Testcontainers -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -51,11 +79,6 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
 
         <!-- Spring Security -->
         <dependency>
@@ -68,11 +91,11 @@
             <artifactId>thymeleaf-extras-springsecurity6</artifactId>
         </dependency>
 
-        <!-- SpringDoc OpenAPI / Swagger -->
+        <!-- SpringDoc OpenAPI / Swagger (LAB12: 2.7.0 -> 2.8.14 for Boot 3.5) -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.7.0</version>
+            <version>2.8.14</version>
         </dependency>
     </dependencies>
 
@@ -92,6 +115,43 @@
                 <configuration>
                     <mainClass>kz.iitu.springlab.SpringLab01Application</mainClass>
                 </configuration>
+            </plugin>
+            <!-- LAB12: load Mockito as a Java agent at JVM startup (Java 21+), no self-attach -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
+                </configuration>
+            </plugin>
+            <!-- LAB12 Task 9: JaCoCo code coverage (0.8.14 = official Java 25 support) -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <configuration>
+                    <!-- LAB12: ASCII-only path for the coverage data file.
+                         The default path is inside the Windows user folder with a Cyrillic name,
+                         and the JaCoCo agent failed to start: "processing of -javaagent failed" -->
+                    <destFile>C:/Users/Public/jacoco-lab12/jacoco.exec</destFile>
+                    <dataFile>C:/Users/Public/jacoco-lab12/jacoco.exec</dataFile>
+                    <append>false</append>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
