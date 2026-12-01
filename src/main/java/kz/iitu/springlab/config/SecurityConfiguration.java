@@ -18,10 +18,14 @@ public class SecurityConfiguration {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/login", "/css/**").permitAll()
+                        // LAB12 Sembai Aida IT1-2406-IS: public Task REST API + error page
+                        .requestMatchers("/api/tasks/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/books/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers("/books/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
+                // LAB12: JSON API without CSRF token
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/tasks/**"))
                 .formLogin(form -> form.permitAll())
                 .logout(logout -> logout.logoutSuccessUrl("/?logout"))
                 .headers(headers -> headers
